@@ -324,7 +324,7 @@ main.wrap > section:first-child { margin-top: 0; }
 
 /* ---------- About ---------- */
 
-#about p { color: var(--text-muted); max-width: 62ch; }
+#about p { color: var(--text-muted); }
 
 /* ---------- Experience timeline ---------- */
 
@@ -430,7 +430,6 @@ main.wrap > section:first-child { margin-top: 0; }
 
 .shelf-intro {
   color: var(--text-muted);
-  max-width: 62ch;
   margin: 0 0 20px;
 }
 
@@ -775,7 +774,6 @@ footer.site-footer .footer-social svg { width: 17px; height: 17px; }
 .game-intro,
 .game-loading {
   color: var(--text-muted);
-  max-width: 58ch;
   margin: 0 0 24px;
 }
 
@@ -1052,7 +1050,6 @@ footer.site-footer .footer-social svg { width: 17px; height: 17px; }
 
 .guestbook-intro {
   color: var(--text-muted);
-  max-width: 60ch;
   margin: 0 0 32px;
 }
 
@@ -1298,7 +1295,6 @@ footer.site-footer .footer-social svg { width: 17px; height: 17px; }
 
 .rts-intro {
   color: var(--text-muted);
-  max-width: 58ch;
   margin: 0 0 22px;
 }
 
@@ -1617,7 +1613,6 @@ footer.site-footer .footer-social svg { width: 17px; height: 17px; }
 
 .games-intro {
   color: var(--text-muted);
-  max-width: 60ch;
   margin: 0 0 20px;
 }
 
@@ -1760,7 +1755,6 @@ footer.site-footer .footer-social svg { width: 17px; height: 17px; }
 
 .recipe-byline {
   color: var(--text-muted);
-  max-width: 62ch;
   margin: 0 0 22px;
 }
 
