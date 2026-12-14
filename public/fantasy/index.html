@@ -58,6 +58,7 @@
     <section>
       <h2 class="section-label">No Souper Bowl for You</h2>
       <p class="guestbook-intro">Time to vote on the season superlatives. Each one pays $10. Three are already settled by the numbers and three are up to you. Pick your own team, enter the passcode from your email, then vote for anyone but yourself. Each passcode works once, so check your picks before you submit.</p>
+      <p class="guestbook-intro" id="deadline" style="margin-top: -20px; color: var(--accent); font-weight: 600;">Voting closes Sunday, December 27 at midnight Pacific.</p>
 
       <h3>Already settled by the numbers</h3>
       <ul class="settled">
@@ -183,6 +184,13 @@
     if (frag.get("t")) { voterEl.value = frag.get("t"); lockSelf(); }
     if (frag.get("c")) codeEl.value = frag.get("c");
     if (location.hash) history.replaceState(null, "", location.pathname);
+
+    // Matches the cutoff in firestore.rules: end of Sun Dec 27, Pacific.
+    const CLOSES = Date.parse("2026-12-28T08:00:00Z");
+    if (Date.now() >= CLOSES) {
+      document.getElementById("deadline").textContent = "Voting closed on December 27. Thanks to everyone who voted!";
+      form.querySelectorAll("select, input, button").forEach((el) => { el.disabled = true; });
+    }
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();

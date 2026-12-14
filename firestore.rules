@@ -38,7 +38,9 @@ service cloud.firestore {
         isTeam(d.wordsmith) && d.wordsmith != d.voter &&
         isTeam(d.doinker) && d.doinker != d.voter &&
         isTeam(d.hubba) && d.hubba != d.voter &&
-        d.updatedAt == request.time;
+        d.updatedAt == request.time &&
+        // Voting closes at the end of Sun Dec 27, 2026, Pacific time.
+        request.time < timestamp.value('2026-12-28T08:00:00Z');
     }
     match /fantasyVotes2026/{teamDoc} {
       allow read, delete: if isAdmin();
