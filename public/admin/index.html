@@ -180,7 +180,7 @@
       15: "DJ's Curds (Dona)", 16: "Buc'n for a Win (Stan)"
     };
     const FANTASY_AWARDS = [
-      ["diehard", "Diehard and Dead Last"], ["wordsmith", "First Round Wordsmith"],
+      ["wordsmith", "First Round Wordsmith"],
       ["doinker", "The Double Doinker"], ["hubba", "Hubba-Hubba"]
     ];
     let unsubscribeFantasy = null;
@@ -247,7 +247,7 @@
         const missing = Object.keys(FANTASY_TEAMS).filter((id) => !ballots.some((b) => String(b.voter) === id));
         countEl.textContent = ballots.length + " of 14 teams have voted." +
           (missing.length ? " Still waiting on " + missing.map((id) => FANTASY_TEAMS[id]).join(", ") + "." : "") +
-          (test ? " Test ballot: " + FANTASY_AWARDS.map(([k, l]) => l + " " + (FANTASY_TEAMS[test[k]] || test[k])).join(", ") + "." : "");
+          (test ? " Test ballot: " + FANTASY_AWARDS.map(([k, l]) => l + " " + (FANTASY_TEAMS[test[k]] || test[k] || "none")).join(", ") + "." : "");
         tallyEl.innerHTML = "";
         for (const [key, label] of FANTASY_AWARDS) {
           const counts = {};

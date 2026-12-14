@@ -57,13 +57,16 @@
   <main class="wrap" style="padding-top: 56px;">
     <section>
       <h2 class="section-label">No Souper Bowl for You</h2>
-      <p class="guestbook-intro">Time to vote on the season superlatives. Each one pays $10. Pick your own team, enter the passcode from your email, then vote for anyone but yourself. Each passcode works once, so check your picks before you submit.</p>
+      <p class="guestbook-intro">Time to vote on the season superlatives. Each one pays $10. Three are already settled by the numbers and three are up to you. Pick your own team, enter the passcode from your email, then vote for anyone but yourself. Each passcode works once, so check your picks before you submit.</p>
 
       <h3>Already settled by the numbers</h3>
       <ul class="settled">
-        <li><strong>Points for Nothing: No Punt Intended (Kurt)</strong><span>Most points of any team that missed the playoffs, 1,364.8</span></li>
-        <li><strong>Failing Upwards: Ceci You in the EndZone (Ceci)</strong><span>Fewest points of any playoff team, 1,390.3</span></li>
+        <li><strong>Points for Nothing: No Punt Intended (Kurt)</strong><span>For the team with the most total points that didn't make the playoffs. No Punt Intended scored 1,364.8 and finished one spot out.</span></li>
+        <li><strong>Failing Upwards: Ceci You in the EndZone (Ceci)</strong><span>For the team with the fewest total points that still made the playoffs. Ceci got in as the 3rd seed with 1,390.3.</span></li>
+        <li><strong>Diehard and Dead Last: TonyB's Blitzers (Tony)</strong><span>For the worst team that still set its lineup every week. Tony went 4-9 with 1,208.3 points and never left a lineup spot empty.</span></li>
       </ul>
+
+      <h3>Up for a vote</h3>
 
       <form class="guestbook-form" id="voteForm">
         <div class="voter">
@@ -71,11 +74,6 @@
           <select id="voter" required></select>
           <label for="code" style="margin-top: 14px;">Passcode from your email</label>
           <input type="text" id="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12">
-        </div>
-        <div class="award">
-          <h3>Diehard and Dead Last</h3>
-          <p>The worst team that still set its lineup every week</p>
-          <select name="diehard" required></select>
         </div>
         <div class="award">
           <h3>First Round Wordsmith</h3>
@@ -132,7 +130,7 @@
       [15, "DJ's Curds", "Dona"],
       [16, "Buc'n for a Win", "Stan"]
     ];
-    const AWARDS = ["diehard", "wordsmith", "doinker", "hubba"];
+    const AWARDS = ["wordsmith", "doinker", "hubba"];
 
     const form = document.getElementById("voteForm");
     const voterEl = document.getElementById("voter");
