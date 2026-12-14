@@ -8,14 +8,12 @@
     "public": "public",
     "ignore": [
       "firebase.json",
+      "archiwar/**",
+      "assets/archiwar/**",
       "**/.*",
       "**/node_modules/**"
     ],
     "cleanUrls": true,
-    "redirects": [
-      { "source": "/rts", "destination": "/archiwar", "type": 301 },
-      { "source": "/rts/**", "destination": "/archiwar", "type": 301 }
-    ],
     "trailingSlash": false,
     "headers": [
       {
