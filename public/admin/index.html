@@ -61,6 +61,10 @@
         <ul class="guestbook-list" id="guestbookList">
           <li class="guestbook-empty">Loading…</li>
         </ul>
+
+        <h2 class="section-label" style="margin-top: 56px;">Fantasy superlatives</h2>
+        <p class="guestbook-intro" id="fantasyCount">Loading…</p>
+        <div id="fantasyTally"></div>
       </div>
     </section>
   </main>
@@ -163,6 +167,48 @@
       );
     }
 
+    const FANTASY_TEAMS = {
+      1: "No Punt Intended (Kurt)", 2: "Throw a Hail Kerry (Kerry)", 3: "Firebirds (Ben)",
+      4: "Ceci You in the EndZone (Ceci)", 5: "SPORTS! The Musical (AnnaJane)", 6: "Casey Wasey Bean (Casey)",
+      7: "David's Gas Passers (David)", 10: "Ray Lewis' White Gloves (Nick)", 11: "TonyB's Blitzers (Tony)",
+      12: "Zepeda's Zapatos (Patrick)", 13: "Stat Padford (Joseph)", 14: "Nonna's Naughty Kickers (Debbie)",
+      15: "DJ's Curds (Dona)", 16: "Buc'n for a Win (Stan)"
+    };
+    const FANTASY_AWARDS = [
+      ["diehard", "Diehard and Dead Last"], ["wordsmith", "First Round Wordsmith"],
+      ["doinker", "The Double Doinker"], ["hubba", "Hubba-Hubba"]
+    ];
+    let unsubscribeFantasy = null;
+
+    function renderFantasy() {
+      const countEl = document.getElementById("fantasyCount");
+      const tallyEl = document.getElementById("fantasyTally");
+      unsubscribeFantasy = onSnapshot(collection(db, "fantasyVotes2026"), (snap) => {
+        const ballots = snap.docs.map((d) => d.data());
+        const voted = ballots.map((b) => FANTASY_TEAMS[b.voter] || b.voter);
+        const missing = Object.keys(FANTASY_TEAMS).filter((id) => !ballots.some((b) => String(b.voter) === id));
+        countEl.textContent = ballots.length + " of 14 teams have voted." +
+          (missing.length ? " Still waiting on " + missing.map((id) => FANTASY_TEAMS[id]).join(", ") + "." : "");
+        tallyEl.innerHTML = "";
+        for (const [key, label] of FANTASY_AWARDS) {
+          const counts = {};
+          ballots.forEach((b) => { counts[b[key]] = (counts[b[key]] || 0) + 1; });
+          const rows = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+          const block = document.createElement("div");
+          block.style.marginBottom = "24px";
+          block.innerHTML = "<h3 style=\"margin: 0 0 8px;\">" + escapeHtml(label) + "</h3>" +
+            (rows.length
+              ? "<ul class=\"guestbook-list\">" + rows.map(([id, n]) =>
+                  "<li class=\"guestbook-entry\"><span class=\"entry-name\">" + escapeHtml(FANTASY_TEAMS[id] || id) +
+                  "</span> <span class=\"entry-date\">" + n + (n === 1 ? " vote" : " votes") + "</span></li>").join("") + "</ul>"
+              : "<p class=\"guestbook-empty\">No votes yet.</p>");
+          tallyEl.appendChild(block);
+        }
+      }, (err) => {
+        countEl.textContent = "Couldn't load votes: " + err.message;
+      });
+    }
+
     signInBtn.addEventListener("click", () => {
       signInStatus.textContent = "";
       signInStatus.classList.remove("is-error");
@@ -181,6 +227,10 @@
         unsubscribe();
         unsubscribe = null;
       }
+      if (unsubscribeFantasy) {
+        unsubscribeFantasy();
+        unsubscribeFantasy = null;
+      }
 
       if (user && user.email === ADMIN_EMAIL) {
         signedOutEl.hidden = true;
@@ -188,6 +238,7 @@
         userPhoto.src = user.photoURL || "";
         userEmail.textContent = user.email;
         renderEntries();
+        renderFantasy();
       } else if (user) {
         signOut(auth);
         signInStatus.textContent = "That Google account isn't authorized for this page.";

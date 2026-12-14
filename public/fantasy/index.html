@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('theme');
+        if (t) document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Superlatives Vote · No Souper Bowl for You</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .award { display: grid; gap: 4px; }
+    .award h3 { margin: 0; font-size: 1rem; }
+    .award p { margin: 0 0 6px; font-size: 0.85rem; color: var(--text-muted); }
+    .guestbook-form select {
+      width: 100%;
+      font: inherit;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .guestbook-form select:focus { outline: none; border-color: var(--accent); }
+    .voter { padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+    .settled { list-style: none; margin: 0 0 32px; padding: 0; display: grid; gap: 10px; }
+    .settled li {
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--accent-dim);
+    }
+    .settled strong { display: block; }
+    .settled span { font-size: 0.85rem; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/">Kurt Zepeda</a>
+      <nav class="site-nav">
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle color theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap" style="padding-top: 56px;">
+    <section>
+      <h2 class="section-label">No Souper Bowl for You</h2>
+      <p class="guestbook-intro">Time to vote on the season superlatives. Each one pays $10. Pick your own team first, then vote for anyone but yourself. You can come back and change your picks until voting closes.</p>
+
+      <h3>Already settled by the numbers</h3>
+      <ul class="settled">
+        <li><strong>Points for Nothing: No Punt Intended (Kurt)</strong><span>Most points of any team that missed the playoffs, 1,364.8</span></li>
+        <li><strong>Failing Upwards: Ceci You in the EndZone (Ceci)</strong><span>Fewest points of any playoff team, 1,390.3</span></li>
+      </ul>
+
+      <form class="guestbook-form" id="voteForm">
+        <div class="voter">
+          <label for="voter">Which team is yours?</label>
+          <select id="voter" required></select>
+        </div>
+        <div class="award">
+          <h3>Diehard and Dead Last</h3>
+          <p>The worst team that still set its lineup every week</p>
+          <select name="diehard" required></select>
+        </div>
+        <div class="award">
+          <h3>First Round Wordsmith</h3>
+          <p>The best team name out of the gate</p>
+          <select name="wordsmith" required></select>
+        </div>
+        <div class="award">
+          <h3>The Double Doinker</h3>
+          <p>The team that had the worst go of it, from injuries, bad lineups or plain bad luck</p>
+          <select name="doinker" required></select>
+        </div>
+        <div class="award">
+          <h3>Hubba-Hubba</h3>
+          <p>The team made up of the most aesthetically pleasing individuals</p>
+          <select name="hubba" required></select>
+        </div>
+        <button type="submit" id="voteSubmit">Submit my votes</button>
+        <div class="guestbook-status" id="voteStatus"></div>
+      </form>
+    </section>
+  </main>
+
+  <script src="/js/main.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
+    import {
+      getFirestore, doc, setDoc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
+
+    const app = initializeApp({
+      apiKey: "AIzaSyBGT0qYIX7iaGN42I0gLz28KoFcQzNSGkY",
+      authDomain: "kurt-zepeda.firebaseapp.com",
+      projectId: "kurt-zepeda",
+      storageBucket: "kurt-zepeda.firebasestorage.app",
+      messagingSenderId: "511031545234",
+      appId: "1:511031545234:web:e99351e4352bf77d02854b"
+    });
+    const db = getFirestore(app);
+
+    // ESPN team ids, so votes line up with the league if it is ever re-checked.
+    const TEAMS = [
+      [1, "No Punt Intended", "Kurt"],
+      [2, "Throw a Hail Kerry", "Kerry"],
+      [3, "Firebirds", "Ben"],
+      [4, "Ceci You in the EndZone", "Ceci"],
+      [5, "SPORTS! The Musical", "AnnaJane"],
+      [6, "Casey Wasey Bean", "Casey"],
+      [7, "David's Gas Passers", "David"],
+      [10, "Ray Lewis' White Gloves", "Nick"],
+      [11, "TonyB's Blitzers", "Tony"],
+      [12, "Zepeda's Zapatos", "Patrick"],
+      [13, "Stat Padford", "Joseph"],
+      [14, "Nonna's Naughty Kickers", "Debbie"],
+      [15, "DJ's Curds", "Dona"],
+      [16, "Buc'n for a Win", "Stan"]
+    ];
+    const AWARDS = ["diehard", "wordsmith", "doinker", "hubba"];
+
+    const form = document.getElementById("voteForm");
+    const voterEl = document.getElementById("voter");
+    const statusEl = document.getElementById("voteStatus");
+    const submitBtn = document.getElementById("voteSubmit");
+
+    function fill(select, placeholder) {
+      select.innerHTML = "";
+      const blank = new Option(placeholder, "");
+      blank.disabled = true;
+      blank.selected = true;
+      select.add(blank);
+      for (const [id, name, owner] of TEAMS) select.add(new Option(name + " (" + owner + ")", id));
+    }
+
+    fill(voterEl, "Pick your team");
+    AWARDS.forEach((a) => fill(form.elements[a], "Pick a team"));
+
+    // Your own team is greyed out in every award.
+    function lockSelf() {
+      AWARDS.forEach((a) => {
+        const sel = form.elements[a];
+        for (const opt of sel.options) {
+          if (!opt.value) continue;
+          opt.disabled = opt.value === voterEl.value;
+        }
+        if (sel.value === voterEl.value) sel.value = "";
+      });
+    }
+    voterEl.addEventListener("change", () => {
+      lockSelf();
+      try { localStorage.setItem("fantasyVoter", voterEl.value); } catch (e) {}
+    });
+    try {
+      const saved = localStorage.getItem("fantasyVoter");
+      if (saved) { voterEl.value = saved; lockSelf(); }
+    } catch (e) {}
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      statusEl.textContent = "";
+      statusEl.classList.remove("is-error");
+      const voter = Number(voterEl.value);
+      const picks = {};
+      for (const a of AWARDS) picks[a] = Number(form.elements[a].value);
+      if (!voter || AWARDS.some((a) => !picks[a])) {
+        statusEl.textContent = "Pick your team and a team for every award.";
+        statusEl.classList.add("is-error");
+        return;
+      }
+      submitBtn.disabled = true;
+      statusEl.textContent = "Saving…";
+      try {
+        // One ballot per team. Voting again replaces it.
+        await setDoc(doc(db, "fantasyVotes2026", "team-" + voter), {
+          voter, ...picks, updatedAt: serverTimestamp()
+        });
+        statusEl.textContent = "Votes saved. Thanks! You can change them any time before voting closes.";
+      } catch (err) {
+        statusEl.textContent = "Something went wrong. Try again.";
+        statusEl.classList.add("is-error");
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
