@@ -57,7 +57,7 @@
   <main class="wrap" style="padding-top: 56px;">
     <section>
       <h2 class="section-label">No Souper Bowl for You</h2>
-      <p class="guestbook-intro">Time to vote on the season superlatives. Each one pays $10. Pick your own team first, then vote for anyone but yourself. You can come back and change your picks until voting closes.</p>
+      <p class="guestbook-intro">Time to vote on the season superlatives. Each one pays $10. Pick your own team, enter the passcode from your email, then vote for anyone but yourself. Each passcode works once, so check your picks before you submit.</p>
 
       <h3>Already settled by the numbers</h3>
       <ul class="settled">
@@ -69,6 +69,8 @@
         <div class="voter">
           <label for="voter">Which team is yours?</label>
           <select id="voter" required></select>
+          <label for="code" style="margin-top: 14px;">Passcode from your email</label>
+          <input type="text" id="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12">
         </div>
         <div class="award">
           <h3>Diehard and Dead Last</h3>
@@ -146,7 +148,11 @@
       for (const [id, name, owner] of TEAMS) select.add(new Option(name + " (" + owner + ")", id));
     }
 
+    const codeEl = document.getElementById("code");
+
     fill(voterEl, "Pick your team");
+    // The admin's test ballot, only offered when a test link was opened.
+    const TEST_TEAM = 99;
     AWARDS.forEach((a) => fill(form.elements[a], "Pick a team"));
 
     // Your own team is greyed out in every award.
@@ -166,8 +172,19 @@
     });
     try {
       const saved = localStorage.getItem("fantasyVoter");
-      if (saved) { voterEl.value = saved; lockSelf(); }
+      if (saved && saved !== String(TEST_TEAM)) { voterEl.value = saved; lockSelf(); }
     } catch (e) {}
+
+    // Personal links carry the team and passcode in the fragment
+    // (#t=1&c=ABC123), which never reaches a server. Read it, then drop it
+    // from the address bar.
+    const frag = new URLSearchParams(location.hash.slice(1));
+    if (frag.get("t") === String(TEST_TEAM)) {
+      voterEl.add(new Option("Test ballot (Kurt)", TEST_TEAM));
+    }
+    if (frag.get("t")) { voterEl.value = frag.get("t"); lockSelf(); }
+    if (frag.get("c")) codeEl.value = frag.get("c");
+    if (location.hash) history.replaceState(null, "", location.pathname);
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -176,25 +193,29 @@
       const voter = Number(voterEl.value);
       const picks = {};
       for (const a of AWARDS) picks[a] = Number(form.elements[a].value);
-      if (!voter || AWARDS.some((a) => !picks[a])) {
-        statusEl.textContent = "Pick your team and a team for every award.";
+      const code = codeEl.value.trim().toUpperCase();
+      if (!voter || !code || AWARDS.some((a) => !picks[a])) {
+        statusEl.textContent = "Pick your team, enter your passcode and pick a team for every award.";
         statusEl.classList.add("is-error");
         return;
       }
       submitBtn.disabled = true;
       statusEl.textContent = "Saving…";
       try {
-        // One ballot per team. Voting again replaces it.
+        // One ballot per team, written once. The rules check the passcode.
         await setDoc(doc(db, "fantasyVotes2026", "team-" + voter), {
-          voter, ...picks, updatedAt: serverTimestamp()
+          voter, code, ...picks, updatedAt: serverTimestamp()
         });
-        statusEl.textContent = "Votes saved. Thanks! You can change them any time before voting closes.";
+        statusEl.textContent = "Votes saved. Thanks for voting!";
+        form.querySelectorAll("select, input, button").forEach((el) => { el.disabled = true; });
+        return;
       } catch (err) {
-        statusEl.textContent = "Something went wrong. Try again.";
+        statusEl.textContent = err && err.code === "permission-denied"
+          ? "That passcode didn't work for this team, or this team has already voted."
+          : "Something went wrong. Try again.";
         statusEl.classList.add("is-error");
-      } finally {
-        submitBtn.disabled = false;
       }
+      submitBtn.disabled = false;
     });
   </script>
 </body>

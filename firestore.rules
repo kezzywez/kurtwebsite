@@ -23,14 +23,18 @@ service cloud.firestore {
     }
 
     // Fantasy superlatives ballot: one doc per voting team ("team-<espnId>"),
-    // overwritten when that team votes again. Only the admin reads results.
+    // written once, and only with that team's passcode from fantasyCodes2026.
+    // Team 99 is the admin's test ballot. Only the admin reads results, and
+    // deleting a ballot is how the admin lets a team vote again.
     function isTeam(v) {
       return v is int && v in [1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16];
     }
     function validBallot(teamDoc) {
       let d = request.resource.data;
-      return d.keys().hasOnly(['voter', 'diehard', 'wordsmith', 'doinker', 'hubba', 'updatedAt']) &&
-        isTeam(d.voter) && teamDoc == 'team-' + string(d.voter) &&
+      return d.keys().hasOnly(['voter', 'code', 'diehard', 'wordsmith', 'doinker', 'hubba', 'updatedAt']) &&
+        (isTeam(d.voter) || d.voter == 99) && teamDoc == 'team-' + string(d.voter) &&
+        d.code is string &&
+        d.code == get(/databases/$(database)/documents/fantasyCodes2026/$(teamDoc)).data.code &&
         isTeam(d.diehard) && d.diehard != d.voter &&
         isTeam(d.wordsmith) && d.wordsmith != d.voter &&
         isTeam(d.doinker) && d.doinker != d.voter &&
@@ -39,7 +43,11 @@ service cloud.firestore {
     }
     match /fantasyVotes2026/{teamDoc} {
       allow read, delete: if isAdmin();
-      allow create, update: if validBallot(teamDoc);
+      allow create: if validBallot(teamDoc);
+      allow update: if false;
+    }
+    match /fantasyCodes2026/{teamDoc} {
+      allow read, write: if isAdmin();
     }
   }
 }

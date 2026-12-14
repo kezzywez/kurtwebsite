@@ -65,6 +65,11 @@
         <h2 class="section-label" style="margin-top: 56px;">Fantasy superlatives</h2>
         <p class="guestbook-intro" id="fantasyCount">Loading…</p>
         <div id="fantasyTally"></div>
+
+        <h3 style="margin: 32px 0 8px;">Passcodes</h3>
+        <p class="guestbook-intro" style="margin-bottom: 12px;">Each team's link has its passcode built in. A code works once. Reset deletes that team's ballot so they can vote again with the same code.</p>
+        <button class="admin-signout" id="makeCodesBtn" type="button">Create missing passcodes</button>
+        <ul class="guestbook-list" id="fantasyCodes" style="margin-top: 12px;"></ul>
       </div>
     </section>
   </main>
@@ -90,7 +95,7 @@
       getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js";
     import {
-      getFirestore, collection, query, orderBy, onSnapshot, deleteDoc, doc
+      getFirestore, collection, query, orderBy, onSnapshot, deleteDoc, doc, setDoc
     } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -179,16 +184,70 @@
       ["doinker", "The Double Doinker"], ["hubba", "Hubba-Hubba"]
     ];
     let unsubscribeFantasy = null;
+    let unsubscribeCodes = null;
+    const TEST_TEAM = 99;
+    const VOTE_URL = "https://www.kurtzepeda.com/fantasy";
+    let fantasyCodes = {};
+    let fantasyVoted = new Set();
+
+    function newCode() {
+      // No 0/O or 1/I/L, so codes read cleanly out of an email.
+      const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+      const r = crypto.getRandomValues(new Uint32Array(6));
+      return Array.from(r, (n) => abc[n % abc.length]).join("");
+    }
+
+    function renderCodes() {
+      const listEl = document.getElementById("fantasyCodes");
+      listEl.innerHTML = "";
+      const rows = Object.keys(FANTASY_TEAMS).map(Number).concat(TEST_TEAM);
+      for (const id of rows) {
+        const name = id === TEST_TEAM ? "Test ballot (not counted)" : FANTASY_TEAMS[id];
+        const code = fantasyCodes[id];
+        const link = code ? VOTE_URL + "#t=" + id + "&c=" + code : "";
+        const li = document.createElement("li");
+        li.className = "guestbook-entry";
+        li.innerHTML =
+          '<div class="entry-body">' +
+            '<span class="entry-name">' + escapeHtml(name) + '</span>' +
+            '<span class="entry-date">' + (fantasyVoted.has(id) ? "Voted" : "Not voted") + '</span>' +
+            '<p class="entry-message">' + (code ? "Code " + code + "<br><a href=\"" + link + "\" target=\"_blank\" rel=\"noopener\">" + escapeHtml(link) + "</a>" : "No code yet") + '</p>' +
+          '</div>' +
+          (fantasyVoted.has(id) ? '<button class="entry-delete" type="button">Reset</button>' : '');
+        const reset = li.querySelector(".entry-delete");
+        if (reset) reset.addEventListener("click", async () => {
+          if (!confirm("Delete this team's ballot so they can vote again?")) return;
+          await deleteDoc(doc(db, "fantasyVotes2026", "team-" + id));
+        });
+        listEl.appendChild(li);
+      }
+    }
+
+    document.getElementById("makeCodesBtn").addEventListener("click", async () => {
+      const ids = Object.keys(FANTASY_TEAMS).map(Number).concat(TEST_TEAM);
+      for (const id of ids) {
+        if (!fantasyCodes[id]) await setDoc(doc(db, "fantasyCodes2026", "team-" + id), { code: newCode() });
+      }
+    });
 
     function renderFantasy() {
       const countEl = document.getElementById("fantasyCount");
       const tallyEl = document.getElementById("fantasyTally");
+      unsubscribeCodes = onSnapshot(collection(db, "fantasyCodes2026"), (snap) => {
+        fantasyCodes = {};
+        snap.docs.forEach((d) => { fantasyCodes[Number(d.id.slice(5))] = d.data().code; });
+        renderCodes();
+      });
       unsubscribeFantasy = onSnapshot(collection(db, "fantasyVotes2026"), (snap) => {
-        const ballots = snap.docs.map((d) => d.data());
+        fantasyVoted = new Set(snap.docs.map((d) => d.data().voter));
+        renderCodes();
+        const test = snap.docs.map((d) => d.data()).find((b) => b.voter === TEST_TEAM);
+        const ballots = snap.docs.map((d) => d.data()).filter((b) => b.voter !== TEST_TEAM);
         const voted = ballots.map((b) => FANTASY_TEAMS[b.voter] || b.voter);
         const missing = Object.keys(FANTASY_TEAMS).filter((id) => !ballots.some((b) => String(b.voter) === id));
         countEl.textContent = ballots.length + " of 14 teams have voted." +
-          (missing.length ? " Still waiting on " + missing.map((id) => FANTASY_TEAMS[id]).join(", ") + "." : "");
+          (missing.length ? " Still waiting on " + missing.map((id) => FANTASY_TEAMS[id]).join(", ") + "." : "") +
+          (test ? " Test ballot: " + FANTASY_AWARDS.map(([k, l]) => l + " " + (FANTASY_TEAMS[test[k]] || test[k])).join(", ") + "." : "");
         tallyEl.innerHTML = "";
         for (const [key, label] of FANTASY_AWARDS) {
           const counts = {};
@@ -230,6 +289,10 @@
       if (unsubscribeFantasy) {
         unsubscribeFantasy();
         unsubscribeFantasy = null;
+      }
+      if (unsubscribeCodes) {
+        unsubscribeCodes();
+        unsubscribeCodes = null;
       }
 
       if (user && user.email === ADMIN_EMAIL) {
